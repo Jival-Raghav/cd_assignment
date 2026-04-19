@@ -3,130 +3,173 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct node {
-    char label[20];
-    struct node *left, *right;
-} node;
-
-// create AST node
-node* mknode(char *label, node *l, node *r) {
-    node* n = (node*)malloc(sizeof(node));
-    strcpy(n->label, label);
-    n->left = l;
-    n->right = r;
-    return n;
-}
-
-// traversals
-void preorder(node *root) {
-    if (!root) return;
-    printf("%s ", root->label);
-    preorder(root->left);
-    preorder(root->right);
-}
-
-void postorder(node *root) {
-    if (!root) return;
-    postorder(root->left);
-    postorder(root->right);
-    printf("%s ", root->label);
-}
+int error_flag = 0;
 
 int yylex();
 void yyerror(char *s);
 
-node *root;
+/* ---------------- SYMBOL TABLE ---------------- */
+
+struct symbol {
+    char name[50];
+    char type[20];
+} symtab[100];
+
+int symcount = 0;
+char current_type[20];
+
+void insert(char *name) {
+    for(int i = 0; i < symcount; i++) {
+        if(strcmp(symtab[i].name, name) == 0)
+            return;
+    }
+
+    strcpy(symtab[symcount].name, name);
+    strcpy(symtab[symcount].type, current_type);
+    symcount++;
+}
+
+int lookup(char *name) {
+    for(int i = 0; i < symcount; i++) {
+        if(strcmp(symtab[i].name, name) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+void print_table() {
+    printf("\nSymbol Table:\n");
+    printf("Name\tType\n");
+    for(int i = 0; i < symcount; i++) {
+        printf("%s\t%s\n", symtab[i].name, symtab[i].type);
+    }
+}
 %}
 
 %union {
     char *str;
-    node *nd;
 }
 
-%token IF ELSE WHILE DO FOR
-%token GT LT PLUS MINUS ASSIGN
-%token LBRACE RBRACE LPAREN RPAREN SEMI
+%token INT CHAR IF ELSE WHILE DO FOR MAIN
+%token GT LT PLUS MINUS MUL ASSIGN INC
+%token LBRACE RBRACE LPAREN RPAREN SEMI COMMA
+%token LBRACKET RBRACKET
 %token <str> ID NUM
 
-%type <nd> stmt expr cond stmt_list simple_stmt
+%type <str> simple_assign
 
 %%
 
 program:
-    stmt { root = $1; }
-;
-
-simple_stmt:
-    ID ASSIGN expr
-    { $$ = mknode("=", mknode($1,NULL,NULL), $3); }
-;
-
-stmt:
-      IF LPAREN cond RPAREN LBRACE stmt_list RBRACE
-        { $$ = mknode("if", $3, $6); }
-
-    | IF LPAREN cond RPAREN LBRACE stmt_list RBRACE ELSE LBRACE stmt_list RBRACE
-        { $$ = mknode("if-else", $3, mknode("seq", $6, $10)); }
-
-    | WHILE LPAREN cond RPAREN LBRACE stmt_list RBRACE
-        { $$ = mknode("while", $3, $6); }
-
-    | DO LBRACE stmt_list RBRACE WHILE LPAREN cond RPAREN SEMI
-        { $$ = mknode("do-while", $7, $3); }
-
-    | FOR LPAREN simple_stmt SEMI cond SEMI simple_stmt RPAREN LBRACE stmt_list RBRACE
-    { $$ = mknode("for", $3, mknode("seq", $5, mknode("seq", $7, $10))); }
-
-    | ID ASSIGN expr SEMI
-        { $$ = mknode("=", mknode($1,NULL,NULL), $3); }
+    INT MAIN LPAREN RPAREN LBRACE stmt_list RBRACE
 ;
 
 stmt_list:
-      stmt
-        { $$ = $1; }
+      stmt_list stmt
+    | stmt
+;
 
-    | stmt_list stmt
-        { $$ = mknode("seq", $1, $2); }
+stmt:
+      declaration
+    | assignment
+    | if_stmt
+    | while_stmt
+    | dowhile_stmt
+    | for_stmt
+;
+
+declaration:
+      type decl_list SEMI
+;
+
+type:
+      INT  { strcpy(current_type, "int"); }
+    | CHAR { strcpy(current_type, "char"); }
+;
+
+decl_list:
+      decl_list COMMA decl
+    | decl
+;
+
+decl:
+      ID { insert($1); }
+    | ID ASSIGN expr { insert($1); }
+    | ID LBRACKET NUM RBRACKET { insert($1); }
+;
+
+assignment:
+      ID ASSIGN expr SEMI {
+            if(!lookup($1)) {
+                printf("Error: %s undeclared\n", $1);
+                error_flag = 1;
+            }
+      }
+;
+
+simple_assign:
+      ID ASSIGN expr {
+            if(!lookup($1)) {
+                printf("Error: %s undeclared\n", $1);
+                error_flag = 1;
+            }
+      }
+;
+
+if_stmt:
+      IF LPAREN cond RPAREN block
+    | IF LPAREN cond RPAREN block ELSE block
+;
+
+while_stmt:
+      WHILE LPAREN cond RPAREN block
+;
+
+dowhile_stmt:
+      DO block WHILE LPAREN cond RPAREN SEMI
+;
+
+for_stmt:
+      FOR LPAREN simple_assign SEMI cond SEMI simple_assign RPAREN block
+;
+
+block:
+      LBRACE stmt_list RBRACE
 ;
 
 cond:
       expr GT expr
-        { $$ = mknode(">", $1, $3); }
-
     | expr LT expr
-        { $$ = mknode("<", $1, $3); }
 ;
 
 expr:
       expr PLUS expr
-        { $$ = mknode("+", $1, $3); }
-
     | expr MINUS expr
-        { $$ = mknode("-", $1, $3); }
-
-    | ID
-        { $$ = mknode($1, NULL, NULL); }
-
+    | expr MUL expr
+    | ID {
+            if(!lookup($1)) {
+                printf("Error: %s undeclared\n", $1);
+                error_flag = 1;
+            }
+        }
     | NUM
-        { $$ = mknode($1, NULL, NULL); }
 ;
 
 %%
 
+void yyerror(char *s) {
+    printf("Syntax Error\n");
+    error_flag = 1;
+}
+
 int main() {
-    printf("Enter input:\n");
     yyparse();
 
-    printf("\nPreorder:\n");
-    preorder(root);
+    if (error_flag == 0) {
+        printf("Valid C Program\n");
+        print_table();
+    }
 
-    printf("\n\nPostorder:\n");
-    postorder(root);
-
-    printf("\n");
     return 0;
 }
 
-void yyerror(char *s) {
-    printf("Error: %s\n", s);
-}

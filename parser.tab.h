@@ -54,23 +54,31 @@ extern int yydebug;
     YYEOF = 0,                     /* "end of file"  */
     YYerror = 256,                 /* error  */
     YYUNDEF = 257,                 /* "invalid token"  */
-    IF = 258,                      /* IF  */
-    ELSE = 259,                    /* ELSE  */
-    WHILE = 260,                   /* WHILE  */
-    DO = 261,                      /* DO  */
-    FOR = 262,                     /* FOR  */
-    GT = 263,                      /* GT  */
-    LT = 264,                      /* LT  */
-    PLUS = 265,                    /* PLUS  */
-    MINUS = 266,                   /* MINUS  */
-    ASSIGN = 267,                  /* ASSIGN  */
-    LBRACE = 268,                  /* LBRACE  */
-    RBRACE = 269,                  /* RBRACE  */
-    LPAREN = 270,                  /* LPAREN  */
-    RPAREN = 271,                  /* RPAREN  */
-    SEMI = 272,                    /* SEMI  */
-    ID = 273,                      /* ID  */
-    NUM = 274                      /* NUM  */
+    INT = 258,                     /* INT  */
+    CHAR = 259,                    /* CHAR  */
+    IF = 260,                      /* IF  */
+    ELSE = 261,                    /* ELSE  */
+    WHILE = 262,                   /* WHILE  */
+    DO = 263,                      /* DO  */
+    FOR = 264,                     /* FOR  */
+    MAIN = 265,                    /* MAIN  */
+    GT = 266,                      /* GT  */
+    LT = 267,                      /* LT  */
+    PLUS = 268,                    /* PLUS  */
+    MINUS = 269,                   /* MINUS  */
+    MUL = 270,                     /* MUL  */
+    ASSIGN = 271,                  /* ASSIGN  */
+    INC = 272,                     /* INC  */
+    LBRACE = 273,                  /* LBRACE  */
+    RBRACE = 274,                  /* RBRACE  */
+    LPAREN = 275,                  /* LPAREN  */
+    RPAREN = 276,                  /* RPAREN  */
+    SEMI = 277,                    /* SEMI  */
+    COMMA = 278,                   /* COMMA  */
+    LBRACKET = 279,                /* LBRACKET  */
+    RBRACKET = 280,                /* RBRACKET  */
+    ID = 281,                      /* ID  */
+    NUM = 282                      /* NUM  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -79,12 +87,11 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 41 "parser.y"
+#line 49 "parser.y"
 
     char *str;
-    node *nd;
 
-#line 88 "parser.tab.h"
+#line 95 "parser.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
